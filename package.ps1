@@ -11,8 +11,13 @@ try {
     try {
         foreach ($entry in $files) {
             $path = Join-Path $PSScriptRoot $entry
-            $added = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $path, $entry)
+            $added = $archive.CreateEntry($entry)
             $added.LastWriteTime = [DateTimeOffset]::new(2000, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
+            $target = $added.Open()
+            try {
+                $bytes = [IO.File]::ReadAllBytes($path)
+                $target.Write($bytes, 0, $bytes.Length)
+            } finally { $target.Dispose() }
         }
     } finally { $archive.Dispose() }
 } finally { $stream.Dispose() }
