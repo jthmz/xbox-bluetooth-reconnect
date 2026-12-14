@@ -77,12 +77,9 @@ internal sealed class Reconnect : ApplicationContext
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         string id = Path.Combine(Home, "Controller.id");
-        if (!File.Exists(id))
-        {
-            if (!startup) MessageBox.Show("Run install.ps1 after pairing your controller in Windows.", Title);
-            return 1;
-        }
-        using var app = new Reconnect(File.ReadAllText(id).Trim(), startup);
+        string saved = ControllerSetup.Resolve(id, startup);
+        if (saved == null) return 1;
+        using var app = new Reconnect(saved, startup);
         Application.Run(app);
         return 0;
     }

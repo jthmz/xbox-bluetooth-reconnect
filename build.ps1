@@ -37,7 +37,7 @@ foreach ($name in 'XboxReconnect', 'PadSignal') {
     $target = if ($name -eq 'XboxReconnect') { 'winexe' } else { 'exe' }
     $sources = @((Join-Path $PSScriptRoot "src\$name.cs"), (Join-Path $PSScriptRoot "src\AssemblyInfo.cs"))
     if ($name -eq 'XboxReconnect') {
-        foreach ($part in 'ControllerArt.cs', 'Dashboard.cs', 'ControllerTelemetry.cs', 'PairingRepair.cs') {
+        foreach ($part in 'ControllerArt.cs', 'Dashboard.cs', 'ControllerTelemetry.cs', 'PairingRepair.cs', 'ControllerSetup.cs') {
             $sources += Join-Path $PSScriptRoot "src\$part"
         }
     }

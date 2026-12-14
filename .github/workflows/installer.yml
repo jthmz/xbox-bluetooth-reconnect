@@ -1,0 +1,76 @@
+name: Windows installer
+on:
+  workflow_dispatch:
+    inputs:
+      sign_windows:
+        type: boolean
+        description: Sign all Windows files with the verified Azure profile
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+  artifact-metadata: write
+
+jobs:
+  installer:
+    if: github.ref == 'refs/heads/main' && github.repository == 'jthmz/xbox-bluetooth-reconnect'
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Authenticate to Azure with a short-lived token
+        if: inputs.sign_windows
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Build and verify the Windows publisher signatures
+        if: inputs.sign_windows
+        shell: pwsh
+        env:
+          ENDPOINT: ${{ vars.SIGNING_ENDPOINT }}
+          ACCOUNT: ${{ vars.SIGNING_ACCOUNT }}
+          PROFILE: ${{ vars.SIGNING_PROFILE }}
+        run: |
+          if ($env:ENDPOINT -notmatch '^https://[a-z0-9-]+\.codesigning\.azure\.net/?$' -or !$env:ACCOUNT -or !$env:PROFILE) {
+            throw 'Configure all three Artifact Signing profile variables first.'
+          }
+          $package = Join-Path $env:RUNNER_TEMP 'signing-client.zip'
+          $destination = Join-Path $env:RUNNER_TEMP 'signing-client'
+          $uri = 'https://api.nuget.org/v3-flatcontainer/microsoft.artifactsigning.client/1.0.151/microsoft.artifactsigning.client.1.0.151.nupkg'
+          Invoke-WebRequest -Uri $uri -OutFile $package
+          if ((Get-FileHash -LiteralPath $package).Hash -ne '35375A4BC4E1102DA729FC3D8D9925F774C3BAAE6B8B7FF6398D948CA9AB0D8A') {
+            throw 'Unexpected signing client hash.'
+          }
+          Expand-Archive -LiteralPath $package -DestinationPath $destination
+          $metadata = Join-Path $env:RUNNER_TEMP 'SignMetadata.json'
+          @{
+            Endpoint = $env:ENDPOINT
+            CodeSigningAccountName = $env:ACCOUNT
+            CertificateProfileName = $env:PROFILE
+            ExcludeCredentials = @('EnvironmentCredential','WorkloadIdentityCredential','ManagedIdentityCredential','VisualStudioCredential','VisualStudioCodeCredential')
+          } | ConvertTo-Json | Set-Content -Encoding utf8 -LiteralPath $metadata
+          .\build-installer.ps1 -AzureMetadata $metadata -AzureDlib (Join-Path $destination 'bin\x64\Azure.CodeSigning.Dlib.dll')
+      - name: Build without a Windows publisher signature
+        if: ${{ !inputs.sign_windows }}
+        shell: pwsh
+        run: .\build-installer.ps1
+      - name: Test install, repair and removal on the temporary runner
+        shell: pwsh
+        run: .\setup\test-install.ps1
+      - name: Sign the build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: bin/XboxBluetoothReconnect-Setup.exe
+      - name: Store the verified installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: XboxBluetoothReconnect-Setup
+          path: bin/XboxBluetoothReconnect-Setup.exe
+          if-no-files-found: error
+          retention-days: 7

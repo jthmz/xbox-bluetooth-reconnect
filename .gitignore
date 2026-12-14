@@ -17,3 +17,11 @@ obj/
 *.pdb
 *.dmp
 *.zip
+*.p12
+*.pem
+*.cer
+*.msi
+*.cab
+*.p7b
+*.snk
+SignMetadata*.json
