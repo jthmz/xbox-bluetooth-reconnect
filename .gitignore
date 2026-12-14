@@ -1,0 +1,19 @@
+# Controller addresses, runtime status and local preferences
+Controller.id
+Status.txt
+Paused.flag
+*.log
+*.user
+*.suo
+*.lnk
+*.pfx
+*.key
+.env*
+.vs/
+bin/
+obj/
+*.exe
+*.dll
+*.pdb
+*.dmp
+*.zip
