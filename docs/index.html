@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Xbox Bluetooth Reconnect | Xbox Controller Tester for Windows 11</title>
+  <meta name="description" content="Xbox controller connected but no input? Check live sticks, buttons, triggers and battery on Windows 11. Retry Bluetooth without removing your saved pairing.">
+  <link rel="canonical" href="https://jthmz.github.io/xbox-bluetooth-reconnect/">
+  <link rel="sitemap" type="application/xml" href="sitemap.xml">
+  <link rel="alternate" type="application/atom+xml" href="https://github.com/jthmz/xbox-bluetooth-reconnect/releases.atom" title="Xbox Bluetooth Reconnect releases">
+  <link rel="icon" href="mark.png" type="image/png" sizes="128x128">
+  <link rel="stylesheet" href="style.css">
+  <meta name="theme-color" content="#191c1b">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Xbox Bluetooth Reconnect">
+  <meta property="og:url" content="https://jthmz.github.io/xbox-bluetooth-reconnect/">
+  <meta property="og:title" content="Xbox Bluetooth Reconnect for Windows 11">
+  <meta property="og:description" content="Check the Bluetooth link and test your Xbox controller with a live diagram, a ten-second activity graph and two trigger gauges.">
+  <meta property="og:image" content="https://jthmz.github.io/xbox-bluetooth-reconnect/dashboard.png">
+  <meta property="og:image:width" content="1320">
+  <meta property="og:image:height" content="855">
+  <meta property="og:image:alt" content="Dashboard preview with simulated Xbox controller inputs, Bluetooth status and battery level.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Xbox Bluetooth Reconnect for Windows 11">
+  <meta name="twitter:description" content="Test your Xbox controller and retry a Bluetooth connection without losing the saved pairing.">
+  <meta name="twitter:image" content="https://jthmz.github.io/xbox-bluetooth-reconnect/dashboard.png">
+  <meta name="twitter:image:alt" content="Xbox Bluetooth Reconnect dashboard preview with simulated input.">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "@id": "https://jthmz.github.io/xbox-bluetooth-reconnect/#app",
+    "name": "Xbox Bluetooth Reconnect",
+    "url": "https://jthmz.github.io/xbox-bluetooth-reconnect/",
+    "description": "A Windows utility to reconnect a paired Xbox Wireless Controller over Bluetooth LE and test gamepad input, trigger travel and battery status.",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Windows 11 x64",
+    "softwareRequirements": ".NET Framework 4.8.1",
+    "hardwareRequirements": "Bluetooth adapter and a paired Bluetooth LE Xbox Wireless Controller",
+    "softwareVersion": "1.1.0",
+    "downloadUrl": "https://github.com/jthmz/xbox-bluetooth-reconnect/releases/latest/download/XboxBluetoothReconnect-Setup.exe",
+    "releaseNotes": "https://github.com/jthmz/xbox-bluetooth-reconnect/releases/latest",
+    "screenshot": "https://jthmz.github.io/xbox-bluetooth-reconnect/dashboard.png",
+    "image": "https://jthmz.github.io/xbox-bluetooth-reconnect/mark.png",
+    "author": { "@type": "Person", "name": "jthmz", "url": "https://github.com/jthmz" },
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD", "url": "https://github.com/jthmz/xbox-bluetooth-reconnect/releases/latest" }
+  }
+  </script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="#top" aria-label="Xbox Bluetooth Reconnect home">
+        <img src="mark.png" width="36" height="36" alt="">Xbox Reconnect
+      </a>
+      <nav aria-label="Main">
+        <a href="#setup">Setup</a>
+        <a href="#troubleshooting">Troubleshooting</a>
+        <a class="external" href="https://github.com/jthmz/xbox-bluetooth-reconnect">GitHub
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M4 4h8v8"/></svg>
+        </a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero" aria-labelledby="app">
+      <div class="wrap lead">
+        <div class="pitch">
+          <div class="eyebrow"><span class="indicator"></span> Windows 11 x64 <span aria-hidden="true">/</span> v1.1.0</div>
+          <h1 id="app">Xbox Bluetooth <span>Reconnect</span></h1>
+          <p>Windows says your controller is connected, but your game gets no input? Move a stick to see what Windows receives. Retry Bluetooth without losing your pairing.</p>
+          <a class="download" href="https://github.com/jthmz/xbox-bluetooth-reconnect/releases/latest/download/XboxBluetoothReconnect-Setup.exe">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+            Download for Windows
+          </a>
+          <div class="release">Free .exe <span aria-hidden="true"> · </span> <a href="https://github.com/jthmz/xbox-bluetooth-reconnect/releases/latest">Publisher status &amp; SHA-256</a></div>
+        </div>
+        <figure>
+          <a class="preview" href="dashboard.png" aria-label="Open full-size dashboard preview">
+            <img src="dashboard.png" alt="The Xbox controller diagram highlights a pressed A button. The Bluetooth row reads Linked, game input reads Responding and the battery shows 92%. Two trigger bars and a ten-second activity graph appear below." width="1320" height="855" fetchpriority="high">
+          </a>
+          <figcaption>Dashboard preview with simulated input</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="setup" class="wrap setup" aria-labelledby="setup-title">
+      <p class="kicker">Quick start</p>
+      <h2 id="setup-title">Test your Xbox controller on PC</h2>
+      <ol>
+        <li>
+          <h3>Pair in Windows</h3>
+          <p>Open <strong>Settings → Bluetooth &amp; devices</strong>. Pair your Bluetooth LE Xbox Wireless Controller if needed. Unplug USB for a wireless test.</p>
+        </li>
+        <li>
+          <h3>Run the installer</h3>
+          <p>Open <strong>XboxBluetoothReconnect-Setup.exe</strong> to install the app for your account. No terminal or admin rights needed. Launch it from your desktop or Start menu.</p>
+        </li>
+        <li>
+          <h3>Move a stick</h3>
+          <p>Look for <strong>Responding</strong> under Game input. Try a button and squeeze each trigger. The diagram mirrors your input and the graph shows the last ten seconds.</p>
+        </li>
+      </ol>
+      <div class="requirements">
+        <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        <p><strong>Requirements</strong> Windows 11 x64, .NET Framework 4.8.1, a Bluetooth adapter and one paired Bluetooth LE Xbox controller.</p>
+      </div>
+    </section>
+
+    <section id="troubleshooting" class="support" aria-labelledby="support-title">
+      <div class="wrap guide">
+        <div>
+          <p class="kicker">Troubleshooting</p>
+          <h2 id="support-title">When the controller won’t reconnect</h2>
+          <p>Start with <strong>Retry connection</strong>. It preserves your pairing. Reserve <strong>Pair again</strong> for when you want to replace it.</p>
+        </div>
+        <div class="questions">
+          <details open>
+            <summary>Why is my Xbox controller connected but not responding?</summary>
+            <p>Windows can report a Bluetooth link before it receives gamepad input. Disconnect other gamepads and virtual controllers. Move a stick while watching the diagram. If it stays still, hold the Xbox button until the light goes out, wait five seconds, then press Xbox once.</p>
+            <p>If the diagram moves but your game ignores it, check the game’s selected controller and input remapping settings.</p>
+          </details>
+          <details>
+            <summary>Why is the Xbox light blinking?</summary>
+            <p>For a slow blink, check that Windows Bluetooth is on, bring the controller closer and select <strong>Retry connection</strong>. If the controller is off, press Xbox once.</p>
+            <p>Rapid flashing after you hold the small Pair button means the controller is in pairing mode. You don’t need to hold Pair for an ordinary reconnect.</p>
+          </details>
+          <details>
+            <summary>How does automatic reconnect work?</summary>
+            <p>When <strong>Auto reconnect</strong> is on, the tray app asks Windows to reconnect to the saved controller and checks again after sleep. Turn the controller on yourself. If Windows connects more reliably on its own, switch Auto reconnect off. You can still test input in the dashboard.</p>
+          </details>
+          <details>
+            <summary>What happens if I choose Pair again?</summary>
+            <p>The app asks for confirmation and checks the saved controller’s Bluetooth address and name before trying to replace its pairing. If Windows removes the old pairing but can’t finish the new one, hold Pair until the light flashes rapidly and try again. You can also add the controller in Windows Settings. USB may be necessary until Bluetooth pairing succeeds.</p>
+          </details>
+          <details>
+            <summary>Can I use the app with more than one gamepad?</summary>
+            <p>The app tracks one saved Bluetooth controller. Windows provides game input through XInput slots without Bluetooth addresses. If several slots are active, disconnect the other controllers so the dashboard can show one input source.</p>
+          </details>
+          <details>
+            <summary>How can I verify the Windows installer?</summary>
+            <p>Version 1.1.0 has a signed GitHub build record. Windows may show Unknown publisher because this version has no Authenticode signature. Check the <a href="https://github.com/jthmz/xbox-bluetooth-reconnect/releases/tag/v1.1.0">release checksum and verification steps</a> before installing.</p>
+          </details>
+          <details>
+            <summary>Does the app record my button presses?</summary>
+            <p>The graph keeps a short history in memory while the dashboard is visible. Input sampling stops when you hide or minimize it. The app keeps its settings and current status locally. Leave <code>Controller.id</code> out of public bug reports because it contains Bluetooth addresses.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap end">
+      <div>
+        <a class="brand" href="#top"><img src="mark.png" width="28" height="28" alt="">Xbox Bluetooth Reconnect</a>
+        <p>Independent Windows utility. This project is not affiliated with or endorsed by Microsoft.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="https://github.com/jthmz/xbox-bluetooth-reconnect/releases/latest">Release notes</a>
+        <a href="https://github.com/jthmz/xbox-bluetooth-reconnect#readme">Source code</a>
+        <a href="https://github.com/jthmz/xbox-bluetooth-reconnect/issues">Report an issue</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

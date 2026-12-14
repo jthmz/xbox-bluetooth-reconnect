@@ -1,33 +1,28 @@
 <div align="center">
   <img src="https://raw.githubusercontent.com/jthmz/xbox-bluetooth-reconnect/main/assets/mark.png" width="76" height="76" alt="">
-  <h1>Xbox Bluetooth Reconnect</h1>
-  <p><strong>Windows says connected. Is your controller sending input?</strong></p>
-  <p>Move a stick. Watch the controller mirror your hands.<br>See the Bluetooth link, game input and battery in one place.</p>
+  <h1>Xbox Bluetooth Reconnect for Windows 11</h1>
+  <p><strong>Your Xbox controller says connected, but your game gets no input?</strong></p>
+  <p>Test your Xbox Wireless Controller with a live gamepad diagram, battery level and trigger meters.<br>Retry Bluetooth from the Windows tray without removing your pairing.</p>
   <p>
-    <a href="https://github.com/jthmz/xbox-bluetooth-reconnect/releases/latest/download/XboxBluetoothReconnect-win-x64.zip"><strong>Download for Windows x64 ↓</strong></a>
+    <a href="https://github.com/jthmz/xbox-bluetooth-reconnect/releases/latest/download/XboxBluetoothReconnect-Setup.exe"><strong>Download the Windows installer ↓</strong></a>
+    &nbsp; · &nbsp; <a href="https://jthmz.github.io/xbox-bluetooth-reconnect/">Website</a>
     &nbsp; · &nbsp; <a href="#quick-start">Quick start</a>
     &nbsp; · &nbsp; <a href="#when-the-light-keeps-flashing">Troubleshooting</a>
-    &nbsp; · &nbsp; <a href="https://github.com/jthmz/xbox-bluetooth-reconnect/releases">Releases</a>
+    &nbsp; · &nbsp; <a href="https://github.com/jthmz/xbox-bluetooth-reconnect/releases/latest">Release notes</a>
   </p>
-  <img src="https://raw.githubusercontent.com/jthmz/xbox-bluetooth-reconnect/main/assets/dashboard.png" width="100%" alt="Dashboard preview showing a controller with highlighted inputs, Bluetooth linked, game input responding, a battery percentage and a rolling input graph.">
-  <p><sub>Dashboard preview with simulated input &nbsp; · &nbsp; Windows x64 &nbsp; · &nbsp; No admin rights required</sub></p>
+  <img src="https://raw.githubusercontent.com/jthmz/xbox-bluetooth-reconnect/main/assets/dashboard.png" width="100%" alt="Xbox controller tester on Windows 11 with a Bluetooth link, live button press, trigger travel, battery status and ten seconds of gamepad input.">
+  <p><sub>Preview with simulated inputs &nbsp; · &nbsp; Windows 11 x64 &nbsp; · &nbsp; Free &nbsp; · &nbsp; Per-user installation</sub></p>
 </div>
 
 ## Quick start
 
-You need a Bluetooth LE Xbox Wireless Controller, a Bluetooth adapter and .NET Framework 4.8.1. The app was tested on Windows 11 x64. It works with one saved controller at a time.
+1. **Pair in Windows.** Go to **Settings → Bluetooth & devices** and pair your Bluetooth LE Xbox Wireless Controller. Unplug USB for a wireless test.
+2. **[Download and open XboxBluetoothReconnect-Setup.exe](https://github.com/jthmz/xbox-bluetooth-reconnect/releases/latest/download/XboxBluetoothReconnect-Setup.exe).** The installer sets up the dashboard, desktop and Start menu shortcuts, and tray launch at sign-in. No terminal or administrator access required.
+3. **Move a stick or press A.** Look for **Responding** beside Game input and check the diagram. Close the window to return to the tray. Double-click the tray icon to reopen it.
 
-1. Pair the controller in **Settings → Bluetooth & devices**. Leave USB unplugged for a wireless test.
-2. [Download the Windows package](https://github.com/jthmz/xbox-bluetooth-reconnect/releases/latest/download/XboxBluetoothReconnect-win-x64.zip) and extract it. Choose the **win-x64** ZIP under Assets if you visit the release page.
-3. Open PowerShell in the extracted folder. Review the installer, then run the command below.
+The app uses .NET Framework 4.8.1, a Bluetooth adapter and one paired controller. On the first run, it selects the sole matching controller or asks you to choose among several. Updates preserve your saved choice.
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\install.ps1
-```
-
-The dashboard opens immediately. You also get a **desktop shortcut**, a **Start menu entry** and a small **tray icon** at sign-in. Close the window to return to the tray. Double-click the tray icon to bring it back.
-
-The release is unsigned. The release notes include the ZIP's SHA-256 checksum. If Windows blocks downloaded scripts, follow your organization's policy or [build from source](#build-from-source). Add `-WhatIf` to preview the installation without writing files.
+> **Verify your download.** Version 1.1.0 has a signed GitHub build record. Windows may show Unknown publisher because this version has no Authenticode signature. The [release notes](https://github.com/jthmz/xbox-bluetooth-reconnect/releases/latest) list the SHA-256 checksum and Windows publisher signature status. GitHub's signed build record can be verified with `gh attestation verify XboxBluetoothReconnect-Setup.exe --repo jthmz/xbox-bluetooth-reconnect`. This verifies the source and build workflow separately from [Windows publisher verification](SIGNING.md).
 
 ## Read the dashboard
 
@@ -62,22 +57,7 @@ When enabled, the app asks Windows to reconnect to the saved controller using [G
 - Settings live in `%LOCALAPPDATA%\XboxBluetoothReconnect`. **Keep `Controller.id` private.** It contains both Bluetooth addresses. `Status.txt` holds the most recent helper state.
 
 <details>
-<summary><strong>Multiple paired controllers</strong></summary>
-
-The installer stops if it finds more than one match. List your local device IDs, then pass the exact one to the installer. Keep these IDs out of public issues.
-
-```powershell
-Get-PnpDevice -PresentOnly -Class Bluetooth |
-    Where-Object FriendlyName -eq 'Xbox Wireless Controller' |
-    Select-Object FriendlyName, InstanceId
-```
-
-Append `-InstanceId '<full instance ID>'` to the installation command. Include `-Upgrade` when switching an existing installation.
-
-</details>
-
-<details>
-<summary><strong>Optional radio check</strong></summary>
+<summary><strong>Optional Bluetooth signal check</strong></summary>
 
 The included console utility listens passively for the configured controller. It reports a count and peak signal strength. An already connected controller may stop advertising.
 
@@ -87,32 +67,23 @@ The included console utility listens passively for the configured controller. It
 
 </details>
 
-## Update or remove
+## Update or uninstall
 
-Choose **Exit until next sign-in** from the tray menu first. Run the command you need from the extracted release folder.
+Open the latest installer to update in place. To uninstall, exit the dashboard from the tray, then choose **Settings → Apps → Installed apps → Xbox Bluetooth Reconnect → Uninstall**. Windows keeps the Bluetooth pairing and the local settings folder so you can reinstall later. Delete that folder only if you also want to discard your saved controller selection and preferences.
 
-```powershell
-# Update in place
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\install.ps1 -Upgrade
+**Remove from startup and exit** in the tray menu stops automatic launch while keeping the dashboard installed.
 
-# Remove the app and its shortcuts
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\uninstall.ps1
-```
+## Build the app and installer
 
-**Remove from startup and exit** only removes the sign-in shortcut. Uninstalling the app leaves your Windows Bluetooth pairing in place.
-
-## Build from source
-
-Use Visual Studio 2019 16.8 or later, or Visual Studio Build Tools with the desktop C# compiler. Install the .NET Framework 4.8.1 Developer Pack and a Windows 10 or 11 SDK with WinRT metadata. The build locates the local compiler, reference assemblies and SDK. It requires no package restore.
+Use Visual Studio 2019 16.8 or later, or Visual Studio Build Tools with the desktop C# compiler. Install the .NET Framework 4.8.1 Developer Pack and a Windows 10 or 11 SDK with WinRT metadata. Windows Installer and MakeCab are included with Windows.
 
 ```powershell
 git clone https://github.com/jthmz/xbox-bluetooth-reconnect.git
 Set-Location xbox-bluetooth-reconnect
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\build.ps1
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\install.ps1
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\build-installer.ps1
 ```
 
-The build writes `bin\XboxReconnect.exe` and `bin\PadSignal.exe`. The installer creates the local controller configuration.
+The output is `bin\XboxBluetoothReconnect-Setup.exe`. Run `build.ps1` for just the two application binaries. See [SIGNING.md](SIGNING.md) for Azure and certificate-store builds. The [release workflow](https://github.com/jthmz/xbox-bluetooth-reconnect/actions/workflows/installer.yml) checks installation, repair and removal on a clean Windows machine before it signs the build record.
 
 ---
 
