@@ -66,6 +66,8 @@ internal static class DashboardChecks
         a.Observe(Pad(1, A), 14400);
         a.Observe(Pad(1, A), 20000);
         Check(!a.Tested, "Frozen reconnect");
+        a.Observe(Pad(2, x:-1f), 20040);
+        Check(a.Trace.Last() == 1, "Negative axis deflection charts as a positive magnitude");
         a.Reset();
         Check(!a.Current.Online && !a.Tested, "Reset on retry, hide or resume");
     }
@@ -96,21 +98,24 @@ internal static class DashboardChecks
     {
         using var b = new Bitmap(form.Width, form.Height, PixelFormat.Format32bppArgb);
         form.DrawToBitmap(b, new Rectangle(Point.Empty, form.Size));
-        var start = form.PointToScreen(Point.Empty);
-        var bounds = new Rectangle(new Point(start.X-form.Left, start.Y-form.Top), form.ClientSize);
-        using var client = b.Clone(bounds, b.PixelFormat);
-        client.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, filename + ".png"), ImageFormat.Png);
+        Check(b.Size == form.ClientSize, "Preview uses the full client area");
+        b.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, filename + ".png"), ImageFormat.Png);
     }
 
     static void VerifyForm(float scale)
     {
         using var form = new Dashboard(null, SystemIcons.Application, () => {}, () => {}, () => {}, scale);
+        // A top-level HWND is clamped to the test runner's virtual desktop.
+        // Host the same client area offscreen so 200% can run on a 1024px display.
+        form.TopLevel = false;
+        form.FormBorderStyle = FormBorderStyle.None;
+        form.ClientSize = new Size((int)Math.Round(1056 * scale), (int)Math.Round(684 * scale));
         _ = form.Handle;
         foreach (Control c in form.Controls)
         {
             _ = c.Handle;
             Check(form.ClientRectangle.Contains(c.Bounds) && !string.IsNullOrEmpty(c.AccessibleName),
-                "All actions fit and have accessible labels");
+                $"Action {c.Text} at {c.Bounds} must fit {form.ClientRectangle} at {scale} and have an accessible label");
         }
         form.Apply(false, true, false, "Waiting for controller", "");
         Check(form.AccessibleDescription.Contains("Press Xbox"), "Wake guidance");

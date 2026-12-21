@@ -16,8 +16,7 @@ internal static class PadSignal
             Console.Error.WriteLine("Usage: PadSignal.exe [1-60 seconds]");
             return 2;
         }
-        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "XboxBluetoothReconnect", "Controller.id");
+        var path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Controller.id");
         string id;
         try { id = File.ReadAllText(path).Trim(); }
         catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)

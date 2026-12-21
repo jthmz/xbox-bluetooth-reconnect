@@ -303,12 +303,14 @@ internal sealed class Dashboard : Form
     {
         if (buttons == 0) return;
         var keys = new System.Collections.Generic.List<string>();
+        int extra = 0;
         for (int i=15; i>=0; i--)
         {
             if ((buttons & (1<<i)) == 0 || KeyNames[i].Length == 0) continue;
-            if (keys.Count == 3) { keys.Add("+"); break; }
+            if (keys.Count == 3) { extra++; continue; }
             keys.Add(KeyNames[i]);
         }
+        if (extra > 0) keys.Add("+" + extra);
         int WidthOf(string key) => key.Length > 2 ? 50 : 31;
         float x = 347;
         foreach (var key in keys) x -= (WidthOf(key) + 6) / 2f;
