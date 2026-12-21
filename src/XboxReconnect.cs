@@ -35,7 +35,8 @@ internal sealed class Reconnect : ApplicationContext
     readonly Icon appIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
     readonly string endpoint;
     bool automatic = !File.Exists(PausedPath);
-    bool closing, busy, repairing, linked;
+    bool closing, repairing, linked;
+    CancellationTokenSource pendingCheck;
     string note = "";
     bool requested;
     DateTime next, retryUntil, releaseAt, noteUntil;
@@ -139,15 +140,32 @@ internal sealed class Reconnect : ApplicationContext
     void PowerChanged(object sender, PowerModeChangedEventArgs e)
     {
         if (e.Mode != PowerModes.Resume || closing) return;
-        try { window.BeginInvoke(new Action(Refresh)); } catch (InvalidOperationException) { }
+        try { window.BeginInvoke(new Action(Resume)); } catch (InvalidOperationException) { }
+    }
+
+    void Resume()
+    {
+        if (closing || repairing) return;
+        // The link may look unchanged even when Windows reassigned the input slot.
+        linked = false;
+        retryUntil = noteUntil = DateTime.MinValue;
+        window.ResetInput();
+        Refresh();
+    }
+
+    void CancelCheck()
+    {
+        generation++;
+        pendingCheck?.Cancel();
+        Release();
     }
 
     void Refresh()
     {
         if (closing || repairing) return;
-        generation++;
-        Release();
+        CancelCheck();
         next = DateTime.MinValue;
+        Update(linked ? "Bluetooth connected" : "Checking Bluetooth");
         Tick();
     }
 
@@ -172,9 +190,12 @@ internal sealed class Reconnect : ApplicationContext
         retryUntil = DateTime.UtcNow.AddSeconds(25);
         note = "Retrying Bluetooth. Move a stick to check input.";
         noteUntil = DateTime.UtcNow.AddSeconds(6);
+        linked = false;
         window.ResetInput();
         Refresh();
     }
+
+    bool ReadingBluetooth => pendingCheck != null || window.ReadingBattery || BluetoothRead.Draining;
 
     async void Repair()
     {
@@ -186,16 +207,15 @@ internal sealed class Reconnect : ApplicationContext
             "Pair this controller again?", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning,
             MessageBoxDefaultButton.Button2) != DialogResult.OK) return;
         repairing = true;
-        generation++;
         linked = false;
         retryUntil = noteUntil = DateTime.MinValue;
-        Release();
+        CancelCheck();
         window.ResetInput();
         Update("Preparing to pair");
         try
         {
-            for (int i = 0; i < 80 && (busy || window.ReadingBattery); i++) await Task.Delay(150);
-            if (busy || window.ReadingBattery) { note = "Bluetooth is busy. Please try again."; return; }
+            for (int i = 0; i < 80 && ReadingBluetooth; i++) await Task.Delay(150);
+            if (ReadingBluetooth) { note = "Bluetooth is busy. Please try again."; return; }
             note = await PairingRepair.RunAsync(endpoint, Update);
         }
         catch (Exception) { note = "Check pairing in Windows Bluetooth settings."; }
@@ -225,18 +245,21 @@ internal sealed class Reconnect : ApplicationContext
         if (show.WaitOne(0)) window.Open();
         if (repairing) return;
         if (exit.WaitOne(0)) { ExitThread(); return; }
-        if (busy || DateTime.UtcNow < next) return;
-        busy = true;
+        if (pendingCheck != null || DateTime.UtcNow < next) return;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        pendingCheck = timeout;
+        var token = timeout.Token;
         int epoch = generation;
         bool stale() => epoch != generation || closing;
         try
         {
             const string key = "System.Devices.Aep.IsConnected";
-            var info = await DeviceInformation.CreateFromIdAsync(endpoint, new[] { key },
-                DeviceInformationKind.AssociationEndpoint);
+            var info = await BluetoothRead.WaitAsync(DeviceInformation.CreateFromIdAsync(
+                endpoint, new[] { key }, DeviceInformationKind.AssociationEndpoint), token);
             if (stale()) return;
             next = DateTime.UtcNow.AddSeconds(window.Visible || session != null ? 2 : 6);
-            if (info == null || !info.Pairing.IsPaired)
+            if (info == null || !string.Equals(info.Id, endpoint, StringComparison.OrdinalIgnoreCase) ||
+                !info.Pairing.IsPaired)
             {
                 linked = false;
                 Release();
@@ -248,7 +271,7 @@ internal sealed class Reconnect : ApplicationContext
                 linked = connected;
             else
             {
-                using var probe = await BluetoothLEDevice.FromIdAsync(endpoint);
+                using var probe = await BluetoothRead.WaitAsync(BluetoothLEDevice.FromIdAsync(endpoint), token);
                 if (stale()) return;
                 linked = probe?.ConnectionStatus == BluetoothConnectionStatus.Connected;
             }
@@ -258,11 +281,11 @@ internal sealed class Reconnect : ApplicationContext
             if (!automatic && !manual) Release();
             if (session == null && ((!linked && automatic) || manual))
             {
-                var d = await BluetoothLEDevice.FromIdAsync(endpoint);
+                var d = await BluetoothRead.WaitAsync(BluetoothLEDevice.FromIdAsync(endpoint), token);
                 if (stale()) { d?.Dispose(); return; }
                 if (d == null) { Update("Waiting for Bluetooth"); return; }
                 device = d;
-                var g = await GattSession.FromDeviceIdAsync(d.BluetoothDeviceId);
+                var g = await BluetoothRead.WaitAsync(GattSession.FromDeviceIdAsync(d.BluetoothDeviceId), token);
                 if (stale()) { g?.Dispose(); return; }
                 session = g;
                 if (g == null || !g.CanMaintainConnection)
@@ -297,7 +320,7 @@ internal sealed class Reconnect : ApplicationContext
                 Update("Checking Bluetooth");
             }
         }
-        finally { busy = false; }
+        finally { pendingCheck = null; }
     }
 
     void RemoveStartup()
@@ -323,7 +346,7 @@ internal sealed class Reconnect : ApplicationContext
     {
         if (closing) return;
         timer.Stop();
-        Release();
+        CancelCheck();
         Update("Stopped");
         closing = true;
         SystemEvents.PowerModeChanged -= PowerChanged;

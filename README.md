@@ -22,19 +22,19 @@
 
 The app uses .NET Framework 4.8.1, a Bluetooth adapter and one paired controller. On the first run, it selects the sole matching controller or asks you to choose among several. Updates preserve your saved choice.
 
-> **Verify your download.** Version 1.1.0 has a signed GitHub build record. Windows may show Unknown publisher because this version has no Authenticode signature. The [release notes](https://github.com/jthmz/xbox-bluetooth-reconnect/releases/latest) list the SHA-256 checksum and Windows publisher signature status. GitHub's signed build record can be verified with `gh attestation verify XboxBluetoothReconnect-Setup.exe --repo jthmz/xbox-bluetooth-reconnect`. This verifies the source and build workflow separately from [Windows publisher verification](SIGNING.md).
+> **Verify your download.** Windows may show **Unknown publisher** for an installer without an Authenticode signature. The [release notes](https://github.com/jthmz/xbox-bluetooth-reconnect/releases/latest) list the SHA-256 checksum and Windows publisher signature status. GitHub's signed build record can be verified with `gh attestation verify XboxBluetoothReconnect-Setup.exe --repo jthmz/xbox-bluetooth-reconnect`. This verifies the source and build workflow separately from [Windows publisher verification](SIGNING.md).
 
 ## Read the dashboard
 
 | Indicator | What it tells you |
 | --- | --- |
 | **Bluetooth** | Windows reports a link to the selected Bluetooth device. |
-| **Game input** | **Untested** means Windows sees a gamepad and is waiting for a deliberate input. **Responding** means the app observed a stick, trigger or button change. **Idle** follows a few seconds of inactivity. |
+| **Game input** | **Untested** means Windows sees a gamepad. Move a stick or tap A. **Responding** and the green **Input live** badge appear for three seconds after a fresh change. **Idle** shows how long ago you last moved a control. |
 | **Battery** | The controller's reported charge. A dash means no reading is available. |
-| **Input activity** | The last ten seconds of stick deflection, trigger pressure and button presses, kept in memory while the dashboard is visible. |
+| **Input activity** | Peaks from new stick, trigger and button movements over the last ten seconds. The button labels under the controller show what’s held now. |
 | **Trigger bars** | Independent left and right trigger travel from 0% to 100%. |
 
-Windows exposes game input through XInput slots. A slot has no Bluetooth address. Disconnect other gamepads, USB cables and virtual controllers when checking a specific controller. The dashboard declines to choose between multiple active slots. A flat graph is normal when you are not touching anything.
+Windows exposes game input through XInput slots. A slot has no Bluetooth address. Disconnect other gamepads, USB cables and virtual controllers when checking a specific controller. The dashboard declines to choose between multiple active slots. A stationary stick or held button can stay lit in the diagram while the graph goes flat. That first reading could be a saved value. Move a control and look for a fresh response. Retry, sleep, hiding the window and changing gamepads all clear the previous test.
 
 ## When the light keeps flashing
 
@@ -69,7 +69,7 @@ The included console utility listens passively for the configured controller. It
 
 ## Update or uninstall
 
-Open the latest installer to update in place. To uninstall, exit the dashboard from the tray, then choose **Settings → Apps → Installed apps → Xbox Bluetooth Reconnect → Uninstall**. Windows keeps the Bluetooth pairing and the local settings folder so you can reinstall later. Delete that folder only if you also want to discard your saved controller selection and preferences.
+Open the latest installer to update in place. If you removed the sign-in shortcut, setup keeps it off. Running setup again repairs both executables and restores missing desktop and Start menu shortcuts. To uninstall, exit the dashboard from the tray, then choose **Settings → Apps → Installed apps → Xbox Bluetooth Reconnect → Uninstall**. Windows keeps the Bluetooth pairing and the local settings folder so you can reinstall later. Delete that folder only if you also want to discard your saved controller selection and preferences.
 
 **Remove from startup and exit** in the tray menu stops automatic launch while keeping the dashboard installed.
 
@@ -83,7 +83,7 @@ Set-Location xbox-bluetooth-reconnect
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\build-installer.ps1
 ```
 
-The output is `bin\XboxBluetoothReconnect-Setup.exe`. Run `build.ps1` for just the two application binaries. See [SIGNING.md](SIGNING.md) for Azure and certificate-store builds. The [release workflow](https://github.com/jthmz/xbox-bluetooth-reconnect/actions/workflows/installer.yml) checks installation, repair and removal on a clean Windows machine before it signs the build record.
+The output is `bin\XboxBluetoothReconnect-Setup.exe`. Run `build.ps1` for just the two application binaries. Run `build.ps1 -Test` for offline input checks and previews at five display scales in `bin`. These tests use simulated input and leave paired devices alone. See [SIGNING.md](SIGNING.md) for Azure and certificate-store builds. The [release workflow](https://github.com/jthmz/xbox-bluetooth-reconnect/actions/workflows/installer.yml) checks installation, damaged-file repair, upgrade from 1.1.0 and removal on a clean Windows machine before it signs the build record.
 
 ---
 

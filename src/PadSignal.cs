@@ -18,7 +18,13 @@ internal static class PadSignal
         }
         var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "XboxBluetoothReconnect", "Controller.id");
-        var id = File.Exists(path) ? File.ReadAllText(path).Trim() : "";
+        string id;
+        try { id = File.ReadAllText(path).Trim(); }
+        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine("Could not read the saved controller. Open Xbox Bluetooth Reconnect and try again.");
+            return 2;
+        }
         const string address = @"(?:[a-f0-9]{2}:){5}[a-f0-9]{2}";
         var match = Regex.Match(id, @"\ABluetoothLE#BluetoothLE" + address + "-(" + address + @")\z",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -29,20 +35,21 @@ internal static class PadSignal
         }
 
         var remote = Convert.ToUInt64(match.Groups[1].Value.Replace(":", ""), 16);
-        var watcher = new BluetoothLEAdvertisementWatcher { ScanningMode = BluetoothLEScanningMode.Passive };
-        var guard = new object();
-        int matched = 0, peak = -130;
-        watcher.Received += (_, e) =>
-        {
-            if (e.BluetoothAddress != remote) return;
-            lock (guard)
-            {
-                matched++;
-                peak = Math.Max(peak, e.RawSignalStrengthInDBm);
-            }
-        };
+        BluetoothLEAdvertisementWatcher watcher = null;
         try
         {
+            watcher = new BluetoothLEAdvertisementWatcher { ScanningMode = BluetoothLEScanningMode.Passive };
+            var guard = new object();
+            int matched = 0, peak = -130;
+            watcher.Received += (_, e) =>
+            {
+                if (e.BluetoothAddress != remote) return;
+                lock (guard)
+                {
+                    matched++;
+                    peak = Math.Max(peak, e.RawSignalStrengthInDBm);
+                }
+            };
             watcher.Start();
             Console.WriteLine($"Listening for the saved controller for {seconds} seconds.");
             Thread.Sleep(1000 * seconds);
@@ -61,6 +68,9 @@ internal static class PadSignal
             Console.Error.WriteLine("Windows could not scan for Bluetooth advertisements.");
             return 1;
         }
-        finally { if (watcher.Status == BluetoothLEAdvertisementWatcherStatus.Started) watcher.Stop(); }
+        finally
+        {
+            try { watcher?.Stop(); } catch (Exception) { }
+        }
     }
 }

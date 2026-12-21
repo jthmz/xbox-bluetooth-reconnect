@@ -1,0 +1,25 @@
+name: Windows checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches-ignore: [main]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Exercise the dashboard with simulated input
+        shell: pwsh
+        run: .\build.ps1 -Test
+      - name: Build and inspect installer
+        shell: pwsh
+        run: .\build-installer.ps1
+      - name: Test clean install, repair, upgrade and removal
+        shell: pwsh
+        run: .\setup\test-install.ps1

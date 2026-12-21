@@ -13,17 +13,16 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Xbox Bluetooth Reconnect")]
 [assembly: AssemblyDescription("Windows installer for Xbox Bluetooth Reconnect")]
 [assembly: AssemblyCompany("jthmz")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
 
 internal static class Setup
 {
     const string Title = "Xbox Bluetooth Reconnect";
-    const string ProductCode = "{46406415-9FC2-4EC9-A6AD-000100010000}";
     const string ProductKey = @"Local\XboxReconnect.58dd9347.1";
     static readonly string Folder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "XboxBluetoothReconnect");
     static readonly string Program = Path.Combine(Folder, "XboxReconnect.exe");
+    static readonly string StartupLink = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.Startup), Title + ".lnk");
 
     [DllImport("msi.dll", CharSet = CharSet.Unicode)]
     static extern int MsiQueryProductState(string product);
@@ -138,6 +137,28 @@ internal static class Setup
         }
     }
 
+    static void VerifyInstalledFile(string name, string expected)
+    {
+        string path = Path.Combine(Folder, name);
+        CheckPath(path);
+        using var file = File.OpenRead(path);
+        if (Digest(file) != expected)
+            throw new IOException("The installed " + name + " differs from this installer. Run setup again to repair it.");
+    }
+
+    // The tray's "Remove from startup" action removes only this shortcut. MSI
+    // recreates it on upgrade and repair. Respect that choice across updates.
+    static void RestoreStartupOptOut()
+    {
+        CheckPath(StartupLink);
+        if (!File.Exists(StartupLink)) return;
+        dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
+        dynamic shortcut = shell.CreateShortcut(StartupLink);
+        if (!Same(shortcut.TargetPath, Program) || shortcut.Arguments != "--tray")
+            throw new IOException("Check the sign-in shortcut in your Startup folder. An unexpected shortcut was left unchanged.");
+        File.Delete(StartupLink);
+    }
+
     static bool StopDashboard()
     {
         foreach (var app in Process.GetProcessesByName("XboxReconnect"))
@@ -173,20 +194,23 @@ internal static class Setup
                 if (check) return 0;
                 VerifyDestination();
                 report("Updating shortcuts and preparing the app…");
+                bool repeat = MsiQueryProductState(Payload.ProductCode) == 5;
+                bool startupDisabled = (repeat || File.Exists(Program)) && !File.Exists(StartupLink);
                 bool running = StopDashboard();
-                bool repeat = MsiQueryProductState(ProductCode) == 5;
                 string args = "/i \"" + package + "\" /qn /norestart REBOOT=ReallySuppress MSIRESTARTMANAGERCONTROL=Disable";
-                if (repeat) args += " REINSTALL=ALL REINSTALLMODE=vomus";
+                // A damaged executable can still report the current version.
+                if (repeat) args += " REINSTALL=ALL REINSTALLMODE=vamus";
                 using var installer = Process.Start(new ProcessStartInfo {
                     FileName = Path.Combine(Environment.SystemDirectory, "msiexec.exe"),
                     Arguments = args, UseShellExecute = false, CreateNoWindow = true,
                     WorkingDirectory = Environment.SystemDirectory
                 });
                 installer.WaitForExit();
+                if (startupDisabled && (installer.ExitCode == 0 || installer.ExitCode == 3010))
+                    RestoreStartupOptOut();
                 if (installer.ExitCode != 0) return installer.ExitCode;
-                using (var file = File.OpenRead(Program))
-                    if (Digest(file) != Payload.Dashboard)
-                        throw new IOException("Windows installed a different build. Open Installed apps and check the version.");
+                VerifyInstalledFile("XboxReconnect.exe", Payload.Dashboard);
+                VerifyInstalledFile("PadSignal.exe", Payload.PadSignal);
                 if (!quiet || running)
                 {
                     report("Opening the dashboard…");

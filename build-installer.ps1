@@ -37,21 +37,33 @@ function Protect-XboxArtifact([string]$Path) {
 }
 
 $app = Join-Path $bin 'XboxReconnect.exe'
+$probe = Join-Path $bin 'PadSignal.exe'
 $msi = Join-Path $bin 'XboxReconnect.msi'
 $artifact = Join-Path $bin 'XboxBluetoothReconnect-Setup.exe'
 Protect-XboxArtifact $app
-Protect-XboxArtifact (Join-Path $bin 'PadSignal.exe')
-& (Join-Path $PSScriptRoot 'setup\build-msi.ps1') -Version 1.1.0
+Protect-XboxArtifact $probe
+$identity = & (Join-Path $PSScriptRoot 'setup\get-release.ps1')
+& (Join-Path $PSScriptRoot 'setup\build-msi.ps1')
 Protect-XboxArtifact $msi
 $ids = Join-Path $bin 'Payload.cs'
-$info = 'internal static class Payload { public const string Msi = "' + (Get-FileHash -LiteralPath $msi).Hash +
-    '"; public const string Dashboard = "' + (Get-FileHash -LiteralPath $app).Hash + '"; }'
+$info = @"
+[assembly: System.Reflection.AssemblyVersion("$($identity.FileVersion)")]
+[assembly: System.Reflection.AssemblyFileVersion("$($identity.FileVersion)")]
+[assembly: System.Reflection.AssemblyInformationalVersion("$($identity.Version)")]
+internal static class Payload
+{
+    public const string ProductCode = "$($identity.ProductCode)";
+    public const string Msi = "$((Get-FileHash -LiteralPath $msi).Hash)";
+    public const string Dashboard = "$((Get-FileHash -LiteralPath $app).Hash)";
+    public const string PadSignal = "$((Get-FileHash -LiteralPath $probe).Hash)";
+}
+"@
 [IO.File]::WriteAllText($ids, $info)
 $source = Join-Path $PSScriptRoot 'setup\Setup.cs'
 & $compiler /noconfig /nologo /codepage:65001 /target:winexe /platform:x64 "/win32icon:$PSScriptRoot\assets\app.ico" /nostdlib+ /optimize+ /deterministic+ /langversion:9 "/out:$artifact" @references "/resource:$msi,Installer" "/resource:$PSScriptRoot\assets\mark.png,Mark" $ids $source
 if ($LASTEXITCODE) { throw 'Could not build setup.' }
 Protect-XboxArtifact $artifact
-$test = Start-Process -FilePath $artifact -ArgumentList '--check' -WindowStyle Hidden -PassThru -Wait
-if ($test.ExitCode) { throw 'Installer failed to verify its embedded MSI.' }
+$verificationProcess = Start-Process -FilePath $artifact -ArgumentList '--check' -WindowStyle Hidden -PassThru -Wait
+if ($verificationProcess.ExitCode) { throw 'Installer failed to verify its embedded MSI.' }
 if ($mode -eq 'Build') { Write-Output 'No Authenticode credentials specified. This build has no Windows publisher signature.' }
 Get-FileHash -LiteralPath $artifact -Algorithm SHA256

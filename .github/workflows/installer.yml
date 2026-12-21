@@ -22,6 +22,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check input, dashboard layout and simulated reconnects
+        shell: pwsh
+        run: .\build.ps1 -Test
       - name: Authenticate to Azure with a short-lived token
         if: inputs.sign_windows
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
@@ -60,7 +63,7 @@ jobs:
         if: ${{ !inputs.sign_windows }}
         shell: pwsh
         run: .\build-installer.ps1
-      - name: Test install, repair and removal on the temporary runner
+      - name: Test install, repair, upgrade from 1.1.0 and removal on the temporary runner
         shell: pwsh
         run: .\setup\test-install.ps1
       - name: Sign the build provenance

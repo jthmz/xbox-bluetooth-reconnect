@@ -1,3 +1,5 @@
+[CmdletBinding()]
+param([switch]$Test)
 $ErrorActionPreference = 'Stop'
 
 # Locate the desktop compiler shipped with Visual Studio or its Build Tools.
@@ -37,7 +39,7 @@ foreach ($name in 'XboxReconnect', 'PadSignal') {
     $target = if ($name -eq 'XboxReconnect') { 'winexe' } else { 'exe' }
     $sources = @((Join-Path $PSScriptRoot "src\$name.cs"), (Join-Path $PSScriptRoot "src\AssemblyInfo.cs"))
     if ($name -eq 'XboxReconnect') {
-        foreach ($part in 'ControllerArt.cs', 'Dashboard.cs', 'ControllerTelemetry.cs', 'PairingRepair.cs', 'ControllerSetup.cs') {
+        foreach ($part in 'ControllerArt.cs', 'Dashboard.cs', 'ControllerTelemetry.cs', 'InputActivity.cs', 'PairingRepair.cs', 'ControllerSetup.cs') {
             $sources += Join-Path $PSScriptRoot "src\$part"
         }
     }
@@ -45,4 +47,17 @@ foreach ($name in 'XboxReconnect', 'PadSignal') {
     & $compiler /noconfig /nologo /codepage:65001 "/target:$target" /platform:x64 "/win32icon:$PSScriptRoot\assets\app.ico" /nostdlib+ /optimize+ /deterministic+ /langversion:9 "/out:$output" @references @sources
     if ($LASTEXITCODE -ne 0) { throw "Compilation failed for $name." }
     Write-Output "Built $output"
+}
+
+if ($Test) {
+    # Compile the real form and telemetry with a synthetic test entry point.
+    $checks = Join-Path $bin 'DashboardChecks.exe'
+    $fixtures = foreach ($file in 'ControllerArt.cs','ControllerTelemetry.cs','InputActivity.cs','Dashboard.cs') {
+        Join-Path $PSScriptRoot "src\$file"
+    }
+    $fixtures += Join-Path $PSScriptRoot 'tests\DashboardChecks.cs'
+    & $compiler /noconfig /nologo /codepage:65001 /target:exe /platform:x64 /nostdlib+ /optimize+ /langversion:9 "/out:$checks" @references @fixtures
+    if ($LASTEXITCODE) { throw 'Test compilation failed.' }
+    & $checks
+    if ($LASTEXITCODE) { throw 'Dashboard tests failed.' }
 }

@@ -1,22 +1,16 @@
 [CmdletBinding()]
-param([version]$Version)
+param()
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
 $bin = Join-Path $root 'bin'
 $files = @(Get-Item -LiteralPath (Join-Path $bin 'XboxReconnect.exe'), (Join-Path $bin 'PadSignal.exe'))
 $icon = Get-Item -LiteralPath (Join-Path $root 'assets\app.ico')
-if (!$Version) { $Version = [version]$files[0].VersionInfo.FileVersion }
-if (!$Version) { $Version = [version]'1.1.0' }
-if ($Version.Major -gt 255 -or $Version.Minor -gt 255 -or $Version.Build -lt 0 -or $Version.Build -gt 65535 -or $Version.Revision -gt 0) {
-    throw 'Specify a three-part MSI version in the range 0.0.0 through 255.255.65535.'
-}
-$release = $Version.ToString(3)
+$identity = & (Join-Path $PSScriptRoot 'get-release.ps1')
+$release = $identity.Version
 $title = 'Xbox Bluetooth Reconnect'
-$upgrade = '{839C864E-9116-4B05-9693-2975531CB5D6}'
-# A stable product per release, a fresh package code for every rebuild.
-$suffix = '{0:X4}{1:X4}{2:X4}' -f $Version.Major, $Version.Minor, $Version.Build
-$product = "{46406415-9FC2-4EC9-A6AD-$suffix}"
+$upgrade = $identity.UpgradeCode
+$product = $identity.ProductCode
 $output = Join-Path $bin 'XboxReconnect.msi'
 $work = Join-Path $bin ([guid]::NewGuid().ToString('N'))
 $package = Join-Path $work 'XboxReconnect.msi'

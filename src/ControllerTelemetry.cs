@@ -1,9 +1,53 @@
 using System;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 using Windows.Devices.Bluetooth;
 using Windows.Devices.Bluetooth.GenericAttributeProfile;
+using Windows.Foundation;
 using Windows.Storage.Streams;
+
+// A Bluetooth driver may finish a WinRT call after Windows receives Cancel.
+// Stop waiting at the deadline and dispose any result that arrives late.
+internal static class BluetoothRead
+{
+    static int draining;
+    internal static bool Draining => Volatile.Read(ref draining) != 0;
+
+    internal static async Task<T> WaitAsync<T>(IAsyncOperation<T> operation,
+        CancellationToken token, Action<T> discard = null)
+    {
+        var read = operation.AsTask();
+        if (!read.IsCompleted)
+        {
+            var cancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var registration = token.Register(() => cancelled.TrySetResult(true));
+            await Task.WhenAny(read, cancelled.Task);
+        }
+        if (token.IsCancellationRequested)
+        {
+            // A driver can also reject cancellation. Keep manual unpairing
+            // blocked while a late read still owns Bluetooth resources.
+            try { if (!read.IsCompleted) operation.Cancel(); } catch (Exception) { }
+            _ = DiscardAsync(read, discard);
+            throw new OperationCanceledException(token);
+        }
+        return await read;
+    }
+
+    static async Task DiscardAsync<T>(Task<T> read, Action<T> discard)
+    {
+        Interlocked.Increment(ref draining);
+        try
+        {
+            var result = await read.ConfigureAwait(false);
+            if (discard != null) discard(result);
+            else if (result is IDisposable resource) resource.Dispose();
+        }
+        catch (Exception) { } // The caller has already stopped waiting.
+        finally { Interlocked.Decrement(ref draining); }
+    }
+}
 
 internal static class ControllerTelemetry
 {
@@ -12,6 +56,7 @@ internal static class ControllerTelemetry
         public bool Online, Multiple, HasInput;
         public ushort Buttons;
         public float LX, LY, RX, RY, LT, RT;
+        public uint Slot;
         public uint Packet;
     }
 
@@ -41,6 +86,7 @@ internal static class ControllerTelemetry
             sample = new Sample
             {
                 Online = true,
+                Slot = slot,
                 Packet = s.Packet,
                 Buttons = s.Buttons,
                 LX = Axis(s.LX), LY = Axis(s.LY),
@@ -55,28 +101,39 @@ internal static class ControllerTelemetry
         return sample;
     }
 
-    public static async Task<int?> BatteryAsync(string endpoint)
+    static void ReleaseServices(GattDeviceServicesResult services)
     {
-        if (string.IsNullOrWhiteSpace(endpoint)) return null;
+        foreach (var service in services.Services)
+        {
+            try { service.Dispose(); } catch (Exception) { }
+        }
+    }
+
+    public static async Task<int?> BatteryAsync(string endpoint, CancellationToken cancellation)
+    {
+        if (string.IsNullOrWhiteSpace(endpoint) || cancellation.IsCancellationRequested) return null;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        timeout.CancelAfter(TimeSpan.FromSeconds(8));
+        var token = timeout.Token;
         try
         {
-            using var device = await BluetoothLEDevice.FromIdAsync(endpoint);
+            using var device = await BluetoothRead.WaitAsync(BluetoothLEDevice.FromIdAsync(endpoint), token);
             if (device == null || !device.DeviceInformation.Pairing.IsPaired ||
                 device.ConnectionStatus != BluetoothConnectionStatus.Connected) return null;
 
-            var services = await device.GetGattServicesForUuidAsync(
-                GattServiceUuids.Battery, BluetoothCacheMode.Cached);
-            if (services.Status != GattCommunicationStatus.Success) return null;
+            var services = await BluetoothRead.WaitAsync(device.GetGattServicesForUuidAsync(
+                GattServiceUuids.Battery, BluetoothCacheMode.Cached), token, ReleaseServices);
             try
             {
+                if (services.Status != GattCommunicationStatus.Success) return null;
                 foreach (var service in services.Services)
                 {
-                    var levels = await service.GetCharacteristicsForUuidAsync(
-                        GattCharacteristicUuids.BatteryLevel, BluetoothCacheMode.Cached);
+                    var levels = await BluetoothRead.WaitAsync(service.GetCharacteristicsForUuidAsync(
+                        GattCharacteristicUuids.BatteryLevel, BluetoothCacheMode.Cached), token);
                     if (levels.Status != GattCommunicationStatus.Success) continue;
                     foreach (var level in levels.Characteristics)
                     {
-                        var result = await level.ReadValueAsync(BluetoothCacheMode.Uncached);
+                        var result = await BluetoothRead.WaitAsync(level.ReadValueAsync(BluetoothCacheMode.Uncached), token);
                         if (result.Status != GattCommunicationStatus.Success ||
                             result.Value == null || result.Value.Length != 1) continue;
                         using var reader = DataReader.FromBuffer(result.Value);
@@ -85,10 +142,7 @@ internal static class ControllerTelemetry
                     }
                 }
             }
-            finally
-            {
-                foreach (var service in services.Services) service.Dispose();
-            }
+            finally { ReleaseServices(services); }
         }
         catch (Exception)
         {
