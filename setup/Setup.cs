@@ -90,19 +90,19 @@ internal static class Setup
         return BitConverter.ToString(hash.ComputeHash(stream)).Replace("-", "");
     }
 
-    static void CheckPath(string path, bool directory = false)
+    static void CheckPathIfPresent(string path, bool directory = false)
     {
         if (!File.Exists(path) && !Directory.Exists(path)) return;
         var attr = File.GetAttributes(path);
         if (attr.HasFlag(FileAttributes.ReparsePoint) || directory != attr.HasFlag(FileAttributes.Directory))
-            throw new IOException("Unexpected shortcut or folder at " + path + ". Setup made no changes.");
+            throw new IOException("Unexpected shortcut or folder at " + path + ".");
     }
 
     static void VerifyDestination()
     {
-        CheckPath(Folder, true);
+        CheckPathIfPresent(Folder, true);
         foreach (var name in new[] { "XboxReconnect.exe", "PadSignal.exe", "Controller.id", "Status.txt", "Paused.flag" })
-            CheckPath(Path.Combine(Folder, name));
+            CheckPathIfPresent(Path.Combine(Folder, name));
 
         foreach (var name in new[] { "XboxReconnect.exe", "PadSignal.exe" })
         {
@@ -126,7 +126,7 @@ internal static class Setup
                                       Environment.SpecialFolder.Startup })
         {
             var link = Path.Combine(Environment.GetFolderPath(kind), Title + ".lnk");
-            CheckPath(link);
+            CheckPathIfPresent(link);
             if (!File.Exists(link)) continue;
             dynamic current = shell.CreateShortcut(link);
             string target = current.TargetPath;
@@ -140,7 +140,7 @@ internal static class Setup
     static void VerifyInstalledFile(string name, string expected)
     {
         string path = Path.Combine(Folder, name);
-        CheckPath(path);
+        CheckPathIfPresent(path);
         using var file = File.OpenRead(path);
         if (Digest(file) != expected)
             throw new IOException("The installed " + name + " differs from this installer. Run setup again to repair it.");
@@ -150,7 +150,7 @@ internal static class Setup
     // recreates it on upgrade and repair. Respect that choice across updates.
     static void RestoreStartupOptOut()
     {
-        CheckPath(StartupLink);
+        CheckPathIfPresent(StartupLink);
         if (!File.Exists(StartupLink)) return;
         dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
         dynamic shortcut = shell.CreateShortcut(StartupLink);
@@ -161,11 +161,17 @@ internal static class Setup
 
     static bool StopDashboard()
     {
+        using var setup = Process.GetCurrentProcess();
         foreach (var app in Process.GetProcessesByName("XboxReconnect"))
         using (app)
         {
-            if (app.SessionId != Process.GetCurrentProcess().SessionId || app.HasExited ||
-                !Same(app.MainModule.FileName, Program)) continue;
+            try
+            {
+                if (app.HasExited || app.SessionId != setup.SessionId ||
+                    !Same(app.MainModule?.FileName, Program)) continue;
+            }
+            catch (InvalidOperationException) when (app.HasExited) { continue; }
+            catch (System.ComponentModel.Win32Exception) when (app.HasExited) { continue; }
             if (EventWaitHandle.TryOpenExisting(ProductKey + ".exit", out var signal))
                 using (signal) signal.Set();
             if (!app.WaitForExit(7500))

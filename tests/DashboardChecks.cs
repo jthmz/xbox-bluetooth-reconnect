@@ -109,7 +109,11 @@ internal static class DashboardChecks
         // Host the same client area offscreen so 200% can run on a 1024px display.
         form.TopLevel = false;
         form.FormBorderStyle = FormBorderStyle.None;
-        form.ClientSize = new Size((int)Math.Round(1056 * scale), (int)Math.Round(684 * scale));
+        using var canvas = new Panel();
+        canvas.Controls.Add(form);
+        var client = new Size((int)Math.Round(1056 * scale), (int)Math.Round(684 * scale));
+        form.MaximumSize = form.MinimumSize = client;
+        form.ClientSize = client;
         _ = form.Handle;
         foreach (Control c in form.Controls)
         {
