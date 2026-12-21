@@ -12,7 +12,7 @@ foreach ($file in 'XboxReconnect.exe','PadSignal.exe') {
     }
     $version = $current
 }
-if ($version.Major -gt 255 -or $version.Minor -gt 255 -or $version.Revision -ne 0) {
+if ($version.Major -gt 255 -or $version.Minor -gt 255 -or $version.Build -gt 65535 -or $version.Revision -ne 0) {
     throw 'Use a three-part MSI version in the range 0.0.0 through 255.255.65535.'
 }
 # Keep the existing family identifier and product-code mapping across releases.

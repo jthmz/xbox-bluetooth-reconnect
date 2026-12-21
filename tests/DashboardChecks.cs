@@ -94,36 +94,40 @@ internal static class DashboardChecks
     static FieldInfo Field(string name) =>
         typeof(Dashboard).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
 
-    static void Capture(Dashboard form, string filename)
+    // A form's HWND is bounded by the desktop even if it is hidden. Paint its
+    // client and the child controls to a separate surface for large DPI previews.
+    sealed class Canvas : Control
     {
-        using var b = new Bitmap(form.Width, form.Height, PixelFormat.Format32bppArgb);
-        form.DrawToBitmap(b, new Rectangle(Point.Empty, form.Size));
-        Check(b.Size == form.ClientSize, "Preview uses the full client area");
-        b.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, filename + ".png"), ImageFormat.Png);
+        internal void SavePreview(Dashboard form, Rectangle bounds, string filename)
+        {
+            using var b = new Bitmap(bounds.Width, bounds.Height, PixelFormat.Format32bppArgb);
+            using (var g = Graphics.FromImage(b))
+            using (var e = new PaintEventArgs(g, bounds))
+            {
+                g.Clear(form.BackColor);
+                InvokePaint(form, e);
+            }
+            foreach (Control c in form.Controls) c.DrawToBitmap(b, c.Bounds);
+            Check(b.Size == bounds.Size, "Preview uses the full client area");
+            b.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, filename + ".png"), ImageFormat.Png);
+        }
     }
 
     static void VerifyForm(float scale)
     {
         using var form = new Dashboard(null, SystemIcons.Application, () => {}, () => {}, () => {}, scale);
-        // A top-level HWND is clamped to the test runner's virtual desktop.
-        // Host the same client area offscreen so 200% can run on a 1024px display.
-        form.TopLevel = false;
-        form.FormBorderStyle = FormBorderStyle.None;
-        using var canvas = new Panel();
-        canvas.Controls.Add(form);
-        var client = new Size((int)Math.Round(1056 * scale), (int)Math.Round(684 * scale));
-        form.MaximumSize = form.MinimumSize = client;
-        form.ClientSize = client;
+        using var canvas = new Canvas();
+        var bounds = new Rectangle(0, 0, (int)Math.Round(1056 * scale), (int)Math.Round(684 * scale));
         _ = form.Handle;
         foreach (Control c in form.Controls)
         {
             _ = c.Handle;
-            Check(form.ClientRectangle.Contains(c.Bounds) && !string.IsNullOrEmpty(c.AccessibleName),
-                $"Action {c.Text} at {c.Bounds} must fit {form.ClientRectangle} at {scale} and have an accessible label");
+            Check(bounds.Contains(c.Bounds) && !string.IsNullOrEmpty(c.AccessibleName),
+                $"Action {c.Text} at {c.Bounds} must fit {bounds} at {scale} and have an accessible label");
         }
         form.Apply(false, true, false, "Waiting for controller", "");
         Check(form.AccessibleDescription.Contains("Press Xbox"), "Wake guidance");
-        if (scale == 1) Capture(form, "offline");
+        if (scale == 1) canvas.SavePreview(form, bounds, "offline");
         form.Apply(true, true, false, "Bluetooth connected", "");
         Check(form.AccessibleDescription.Contains("Waiting for Windows"), "Linked without XInput");
         var activity = (InputActivity)Field("activity").GetValue(form);
@@ -138,7 +142,7 @@ internal static class DashboardChecks
             RY=-.42f, LT=.34f, RT=.77f, HasInput=true, Buttons=0x1200 }, 9900);
         Field("now").SetValue(form, 9900L);
         Field("battery").SetValue(form, (int?)92);
-        Capture(form, scale == 1.25f ? "dashboard" : "dashboard-" + (int)(100*scale));
+        canvas.SavePreview(form, bounds, scale == 1.25f ? "dashboard" : "dashboard-" + (int)(100*scale));
         form.Apply(false, false, true, "Looking for controller", "");
         Check(!activity.Tested && Field("battery").GetValue(form) == null, "Clear evidence on repair");
         Check(form.Controls.Cast<Control>().All(c => !c.Enabled), "Disable all actions during repair");
@@ -156,6 +160,12 @@ internal static class DashboardChecks
             Application.SetCompatibleTextRenderingDefault(false);
             VerifyInput();
             Task.Run(VerifyCancellation).GetAwaiter().GetResult();
+            using (var actual = new Dashboard(null, SystemIcons.Application, () => {}, () => {}, () => {}))
+            {
+                _ = actual.Handle;
+                Check(actual.Controls.Cast<Control>().All(c => actual.ClientRectangle.Contains(c.Bounds)),
+                    "Automatic desktop size must fit all actions on the current screen");
+            }
             foreach (var scale in new[] { .8f, 1f, 1.25f, 1.5f, 2f }) VerifyForm(scale);
             Console.WriteLine(checks + " offline checks passed. Dashboard previews saved in bin.");
             return 0;

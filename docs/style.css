@@ -350,5 +350,5 @@ code { font: .94em Consolas,monospace; background-color: var(--paper); }
 }
 @media (forced-colors: active) {
   .download { border: 1px solid; }
-  .views input:checked + label { border-color: Highlight; color: Highlight; }
+  .views input:checked + label { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
 }
