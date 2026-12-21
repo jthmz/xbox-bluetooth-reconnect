@@ -34,7 +34,7 @@ The app uses .NET Framework 4.8.1, a Bluetooth adapter and one paired controller
 | **Input activity** | Peaks from new stick, trigger and button movements over the last ten seconds. The button labels under the controller show what’s held now. |
 | **Trigger bars** | Independent left and right trigger travel from 0% to 100%. |
 
-Windows exposes game input through XInput slots. A slot has no Bluetooth address. Disconnect other gamepads, USB cables and virtual controllers when checking a specific controller. The dashboard declines to choose between multiple active slots. A stationary stick or held button can stay lit in the diagram while the graph goes flat. That first reading could be a saved value. Move a control and look for a fresh response. Retry, sleep, hiding the window and changing gamepads all clear the previous test.
+Windows exposes game input through XInput slots. A slot has no Bluetooth address. Disconnect other gamepads, USB cables and virtual controllers when checking a specific controller. The dashboard declines to choose between multiple active slots. The chart keeps the strongest sampled movement in each tenth of a second. Very short taps between samples may be missed. A stationary stick or held button can stay lit in the diagram while the graph goes flat. That first reading could be a saved value. Move a control and look for a fresh response. Retry, sleep, hiding the window and changing gamepads all clear the previous test.
 
 ## When the light keeps flashing
 

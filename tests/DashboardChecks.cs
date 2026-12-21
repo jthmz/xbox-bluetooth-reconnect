@@ -39,7 +39,7 @@ internal static class DashboardChecks
         a.Observe(Pad(44), 3300);
         Check(a.Status(3300) == "Idle", "Static packet expires");
         a.Observe(Pad(45, A), 3410);
-        a.Observe(Pad(46), 3460);
+        a.Observe(Pad(46), 3430);
         Check(a.Trace.Last() == 1, "Tap survives release in same bucket");
         a.Observe(Pad(46), 13400);
         Check(a.Trace.Max() == 0, "Delayed timer ages out ten seconds of history");
@@ -70,6 +70,11 @@ internal static class DashboardChecks
         Check(a.Trace.Last() == 1, "Negative axis deflection charts as a positive magnitude");
         a.Reset();
         Check(!a.Current.Online && !a.Tested, "Reset on retry, hide or resume");
+        a.Observe(Pad(1), 21000);
+        a.Observe(Pad(2, A), 21015);
+        for (long t = 21030; t <= 26000; t += 15) a.Observe(Pad(2, A), t);
+        Check(a.Status(26000) == "Idle" && a.Current.Buttons == A &&
+            a.Trace.Count(peak => peak > 0) == 1, "Five seconds holding A shows one peak and a static label");
     }
 
     static async Task VerifyCancellation()
@@ -130,6 +135,8 @@ internal static class DashboardChecks
         if (scale == 1) canvas.SavePreview(form, bounds, "offline");
         form.Apply(true, true, false, "Bluetooth connected", "");
         Check(form.AccessibleDescription.Contains("Waiting for Windows"), "Linked without XInput");
+        Check(!((System.Windows.Forms.Timer)Field("clock").GetValue(form)).Enabled,
+            "Hidden windows never start input polling, even on a Bluetooth link");
         var activity = (InputActivity)Field("activity").GetValue(form);
         for (uint i = 0; i < 99; i++)
         {

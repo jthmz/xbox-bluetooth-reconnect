@@ -16,7 +16,8 @@ internal sealed class Dashboard : Form
     const int Forest = 0x0A6844, Charcoal = 0x202422;
     static Color C(int rgb, int a = 255) => Color.FromArgb(a, rgb >> 16, (rgb >> 8) & 255, rgb & 255);
     readonly string endpoint;
-    readonly Timer clock = new Timer { Interval = 40 };
+    // Sample short presses while the tester is visible. The chart uses its own clock.
+    readonly Timer clock = new Timer { Interval = 15 };
     readonly ActionButton retry, pair, auto;
     readonly float scale;
     readonly Stopwatch elapsed = Stopwatch.StartNew();
@@ -79,7 +80,7 @@ internal sealed class Dashboard : Form
 
     void SetPolling()
     {
-        bool run = Visible && WindowState != FormWindowState.Minimized && !pairing;
+        bool run = Visible && linked && WindowState != FormWindowState.Minimized && !pairing;
         if (run == clock.Enabled) return;
         clock.Enabled = run;
         if (run) Poll();
@@ -151,7 +152,7 @@ internal sealed class Dashboard : Form
             UpdateDescription();
             Invalidate(new Rectangle(Px(676), Px(88), Px(355), Px(410)));
         }
-        if (status || previous.Buttons != sample.Buttons || !SamePose(drawn, sample))
+        if (status || !SamePose(drawn, sample))
             Invalidate(new Rectangle(Px(26), Px(86), Px(636), Px(410)));
         if (chart || source || previous.LT != sample.LT || previous.RT != sample.RT)
             Invalidate(new Rectangle(0, Px(508), Width, Px(154)));
